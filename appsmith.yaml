@@ -1,0 +1,94 @@
+namespace: appsmith
+
+base:
+  defines: runnable
+  metadata:
+    name: Appsmith
+    description: |
+      Reusable Appsmith self-hosted application runnable. It uses the public
+      appsmith/appsmith-ce image, keeps the HTTP service private by default,
+      and persists /appsmith-stacks so the bundled MongoDB, Redis, PostgreSQL,
+      configuration, backups, and git storage survive restarts.
+    tags: appsmith, low-code, internal-tools, dashboards, component
+    website: https://www.appsmith.com/
+    source: https://github.com/appsmithorg/appsmith
+    publisher: monk.io
+    icon: https://raw.githubusercontent.com/appsmithorg/appsmith/release/static/appsmith_logo_white.png
+    private: false
+  variables:
+    appsmith-image-tag:
+      type: string
+      value: v2.1
+      description: Public appsmith/appsmith-ce Docker image tag to run.
+    appsmith-http-port:
+      type: int
+      value: 80
+      description: HTTP port exposed by the Appsmith container.
+    appsmith-https-port:
+      type: int
+      value: 443
+      description: HTTPS port exposed by the Appsmith container for optional internal TLS use.
+    appsmith-server-health-port:
+      type: int
+      value: 8080
+      description: Internal Appsmith backend health port used by readiness checks.
+    appsmith-cloud-services-base-url:
+      type: string
+      env: APPSMITH_CLOUD_SERVICES_BASE_URL
+      value: https://release-cs.appsmith.com
+      description: Appsmith cloud services endpoint used by the official Docker deployment.
+    appsmith-disable-telemetry:
+      type: string
+      env: APPSMITH_DISABLE_TELEMETRY
+      value: "true"
+      description: Disables Appsmith telemetry in the self-hosted container.
+    appsmith-mail-enabled:
+      type: string
+      env: APPSMITH_MAIL_ENABLED
+      value: "false"
+      description: Disables outbound email by default; inheriting templates can enable SMTP settings.
+    appsmith-form-login-disabled:
+      type: string
+      env: APPSMITH_FORM_LOGIN_DISABLED
+      value: "false"
+      description: Keeps Appsmith form login available for the self-hosted instance.
+    appsmith-signup-disabled:
+      type: string
+      env: APPSMITH_SIGNUP_DISABLED
+      value: "false"
+      description: Controls whether new account signup is disabled.
+    appsmith-custom-domain:
+      type: string
+      env: APPSMITH_CUSTOM_DOMAIN
+      value: ""
+      description: Public Appsmith domain used by production ingress-aware deployments.
+    stacks-volume-name:
+      type: string
+      value: appsmith-stacks
+      description: Monk volume subdirectory used for Appsmith persistent /appsmith-stacks data.
+  containers:
+    appsmith:
+      image: appsmith/appsmith-ce
+      image-tag: <- $appsmith-image-tag
+      restart: unless-stopped
+      paths:
+        - <- `${volume-path}/${stacks-volume-name}:/appsmith-stacks`
+  services:
+    http:
+      container: appsmith
+      port: <- $appsmith-http-port
+      protocol: tcp
+      publish: false
+      description: Appsmith web UI and API HTTP service.
+    https:
+      container: appsmith
+      port: <- $appsmith-https-port
+      protocol: tcp
+      publish: false
+      description: Appsmith HTTPS service exposed privately by the container.
+  checks:
+    readiness:
+      initialDelay: 90
+      period: 10
+      attempts: 90
+      code: <- `exec("appsmith", "bash", "-lc", "curl -fsS http://127.0.0.1/ >/dev/null && curl -fsS http://127.0.0.1:${appsmith-server-health-port}/api/v1/health >/dev/null && echo ok") contains?("ok")`

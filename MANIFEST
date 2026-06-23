@@ -1,0 +1,4 @@
+LOAD appsmith.yaml
+LOAD appsmith-stack.yaml
+
+ENTRY appsmith/stack-local

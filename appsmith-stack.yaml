@@ -1,0 +1,126 @@
+namespace: appsmith
+
+stack-app:
+  defines: runnable
+  inherits: appsmith/base
+  metadata:
+    name: Appsmith Standalone App
+    description: |
+      Production-oriented Appsmith deployment. The service is not published as
+      a host port; expose it through Monk ingress on a real production target.
+      Signup is disabled by default so the public endpoint remains
+      authentication-gated after users are provisioned or restored.
+    tags: appsmith, low-code, internal-tools, standalone, production
+    website: https://www.appsmith.com/
+    source: https://github.com/appsmithorg/appsmith
+    publisher: monk.io
+    icon: https://raw.githubusercontent.com/appsmithorg/appsmith/release/static/appsmith_logo_white.png
+    private: false
+  variables:
+    appsmith-signup-disabled:
+      type: string
+      env: APPSMITH_SIGNUP_DISABLED
+      value: "true"
+      description: Disables public signup for production-oriented deployments.
+    appsmith-custom-domain:
+      type: string
+      env: APPSMITH_CUSTOM_DOMAIN
+      value: appsmith.example.com
+      description: Production public hostname; inheriting templates should set the real ingress hostname.
+    stacks-volume-name:
+      type: string
+      value: appsmith-stack-stacks
+      description: Monk volume subdirectory used by the production Appsmith stack.
+  services:
+    http:
+      container: appsmith
+      port: <- $appsmith-http-port
+      protocol: tcp
+      ingress-routes:
+        web:
+          path-prefix: /
+      description: Appsmith HTTP service exposed through Monk ingress for production use.
+    https:
+      container: appsmith
+      port: <- $appsmith-https-port
+      protocol: tcp
+      publish: false
+      description: Private Appsmith HTTPS service kept internal to the Monk network.
+
+stack:
+  defines: process-group
+  metadata:
+    name: Appsmith Standalone Stack
+    description: |
+      Secure production-intended Appsmith stack using the official all-in-one
+      container with durable /appsmith-stacks storage. HTTP is ingress-only and
+      signup is disabled by default.
+    tags: appsmith, low-code, internal-tools, standalone, production
+    website: https://www.appsmith.com/
+    source: https://github.com/appsmithorg/appsmith
+    publisher: monk.io
+    icon: https://raw.githubusercontent.com/appsmithorg/appsmith/release/static/appsmith_logo_white.png
+    private: false
+  runnable-list:
+    - appsmith/stack-app
+
+stack-local-app:
+  defines: runnable
+  inherits: appsmith/base
+  metadata:
+    name: Appsmith Standalone Local App
+    description: |
+      Local verification flavor of the Appsmith standalone stack. It publishes
+      Appsmith HTTP on a non-privileged localhost port because Monk ingress is
+      not available on local targets.
+    tags: appsmith, low-code, internal-tools, standalone, local
+    website: https://www.appsmith.com/
+    source: https://github.com/appsmithorg/appsmith
+    publisher: monk.io
+    icon: https://raw.githubusercontent.com/appsmithorg/appsmith/release/static/appsmith_logo_white.png
+    private: false
+  variables:
+    appsmith-custom-domain:
+      type: string
+      env: APPSMITH_CUSTOM_DOMAIN
+      value: localhost
+      description: Local public hostname used for the published verification endpoint.
+    appsmith-host-port:
+      type: int
+      value: 18080
+      description: Non-privileged local host port published for external HTTP verification.
+    stacks-volume-name:
+      type: string
+      value: appsmith-stack-local-stacks
+      description: Monk volume subdirectory used by the local Appsmith stack flavor.
+  services:
+    http:
+      container: appsmith
+      port: <- $appsmith-http-port
+      protocol: tcp
+      publish: true
+      host-port: <- $appsmith-host-port
+      description: Published local Appsmith HTTP endpoint for external verification.
+    https:
+      container: appsmith
+      port: <- $appsmith-https-port
+      protocol: tcp
+      publish: false
+      description: Private Appsmith HTTPS service kept internal during local verification.
+
+stack-local:
+  defines: process-group
+  metadata:
+    name: Appsmith Standalone Local Stack
+    description: |
+      Local deployment flavor of the Appsmith standalone stack with a published
+      non-privileged HTTP port for external verification. Use appsmith/stack for
+      production-oriented ingress deployments.
+    tags: appsmith, low-code, internal-tools, standalone, local
+    website: https://www.appsmith.com/
+    source: https://github.com/appsmithorg/appsmith
+    publisher: monk.io
+    icon: https://raw.githubusercontent.com/appsmithorg/appsmith/release/static/appsmith_logo_white.png
+    private: false
+  runnable-list:
+    - appsmith/stack-local-app
