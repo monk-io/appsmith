@@ -90,6 +90,7 @@ stack-local-app:
       container: appsmith
       port: <- $appsmith-http-port
       protocol: tcp
+      publish: true
       host-port: <- $appsmith-host-port
       description: Published local Appsmith HTTP endpoint for external verification.
     https:
