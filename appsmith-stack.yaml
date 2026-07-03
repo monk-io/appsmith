@@ -27,10 +27,6 @@ stack-app:
       env: APPSMITH_CUSTOM_DOMAIN
       value: appsmith.example.com
       description: Production public hostname; inheriting templates should set the real ingress hostname.
-    stacks-volume-name:
-      type: string
-      value: appsmith-stack-stacks
-      description: Monk volume subdirectory used by the production Appsmith stack.
   services:
     http:
       container: appsmith
@@ -89,10 +85,6 @@ stack-local-app:
       type: int
       value: 18080
       description: Non-privileged local host port published for external HTTP verification.
-    stacks-volume-name:
-      type: string
-      value: appsmith-stack-local-stacks
-      description: Monk volume subdirectory used by the local Appsmith stack flavor.
   services:
     http:
       container: appsmith

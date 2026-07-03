@@ -62,17 +62,17 @@ base:
       env: APPSMITH_CUSTOM_DOMAIN
       value: ""
       description: Public Appsmith domain used by production ingress-aware deployments.
-    stacks-volume-name:
-      type: string
-      value: appsmith-stacks
-      description: Monk volume subdirectory used for Appsmith persistent /appsmith-stacks data.
   containers:
     appsmith:
       image: appsmith/appsmith-ce
       image-tag: <- $appsmith-image-tag
       restart: unless-stopped
-      paths:
-        - <- `${volume-path}/${stacks-volume-name}:/appsmith-stacks`
+      mounted-volumes:
+        stacks:
+          path: /appsmith-stacks
+  volumes:
+    stacks:
+      kind: local
   services:
     http:
       container: appsmith
